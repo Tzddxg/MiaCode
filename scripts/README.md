@@ -93,6 +93,19 @@ macOS 的 QtAVPlayer 预览解码还需要 FFmpeg dev SDK，位于仓库本地�
 生成（已存在且校验通过时直接复用）；打包仅复制其中必需的六个 dylib，
 不会查找或复制 Homebrew 依赖。也可用 `MIACODE_FFMPEG_DEV_DIR` 显式指定兼容 SDK。
 
+Linux:
+
+`bash scripts/build/build-linux.sh` 使用 `.qt/6.12.0/gcc_64`
+（arm64 为 `gcc_arm64`）与项目 FFmpeg dev SDK 构建。
+`scripts/build/package-linux-appimage-ubuntu.sh` 可在干净的 Ubuntu 环境中安装
+Qt（aqt）、FFmpeg SDK 与 AppImage 工具并生成 AppImage。脚本按 `uname -m`
+选择 Qt、AppImage 工具（`x86_64`/`aarch64`）和包名
+（`_linux_x86_64`/`_linux_arm64`）；arm64 的 FFmpeg 产物位于
+`third_party/ffmpeg/linux-arm64`。Qt 6.12 的 arm64 包基于 Ubuntu 24.04
+（glibc 2.38+），因此 arm64 AppImage 需要 Ubuntu 24.04 或更新版本；x86_64
+仍使用 Ubuntu 22.04 构建。构建完成后会移除 Qt 自带的可选 GStreamer 后端，
+MiaCode 只使用 FFmpeg 多媒体后端。
+
 ## 开发者工具
 
 `MIACODE_BUILD_DEV_TOOLS=ON` 启用命令行诊断工具和 Spec。
@@ -114,6 +127,7 @@ Spec 按领域登记于 `cmake/devtools/specs/`。
 - `debug/Start_MiaCode_Debug.command`：发布包根目录内的 macOS 调试启动入口；双击后以 `--debug` 启动 `MiaCode.app`，并将日志写入发布包根目录的 `logs/`。
 - `debug/Start_MiaCode_SoftwareVideoDecode.bat`、`debug/Start_MiaCode_QtPluginDiag.bat`：公开保留的支持诊断入口，不随 Windows 发布包分发。
 - `ffmpeg/ensure-windows-ffmpeg.ps1`、`ffmpeg/ensure-macos-ffmpeg.sh`、`ffmpeg/ensure-linux-ffmpeg.sh`：获取导出用独立 `ffmpeg`。
+- `ffmpeg/ensure-linux-ffmpeg-dev.sh`：构建 Linux QtAVPlayer 预览解码用的 FFmpeg 7.1.1 SDK。
 - `ffmpeg/ensure-macos-ffmpeg-dev.sh`：构建 macOS QtAVPlayer 预览解码用的 FFmpeg 8.1.2 SDK。
 - `ffmpeg/ensure-windows-ffmpeg-dev.ps1`：获取 Windows QtAVPlayer 预览解码开发 SDK。
 - `ffmpeg/trim/`：构建 Windows decode-only FFmpeg dev SDK 的裁剪工具链。

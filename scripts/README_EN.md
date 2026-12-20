@@ -101,12 +101,26 @@ validation is reused). `package-mac.sh` uses that SDK (or an explicit compatible
 `MIACODE_FFMPEG_DEV_DIR`) and stages only its six required dylibs; it does not
 discover or copy Homebrew.
 
+Linux:
+
+`bash scripts/build/build-linux.sh` builds with `.qt/6.12.0/gcc_64`
+(`gcc_arm64` on arm64) and the project FFmpeg dev SDK.
+`scripts/build/package-linux-appimage-ubuntu.sh` provisions Qt (aqt), the FFmpeg
+SDK and the AppImage tools on a clean Ubuntu runner, then produces the AppImage.
+The scripts pick Qt, AppImage tools (`x86_64`/`aarch64`) and the package suffix
+(`_linux_x86_64`/`_linux_arm64`) from `uname -m`; arm64 FFmpeg artifacts live in
+`third_party/ffmpeg/linux-arm64`. Qt 6.12 arm64 packages are built on Ubuntu
+24.04 (glibc 2.38+), so the arm64 AppImage requires Ubuntu 24.04 or newer;
+x86_64 is still built on Ubuntu 22.04. The optional GStreamer multimedia
+backend is removed after the build; MiaCode uses the FFmpeg backend.
+
 ## Other Scripts
 
 - `debug/Start_MiaCode_Debug.bat`: the only Windows debug launcher shipped in release packages.
 - `debug/Start_MiaCode_Debug.command`: the macOS debug launcher at the release package root; double-click it to launch `MiaCode.app` with `--debug` and write logs to the package-root `logs/` directory.
 - `debug/Start_MiaCode_SoftwareVideoDecode.bat`, `debug/Start_MiaCode_QtPluginDiag.bat`: public support diagnostics; not shipped in the Windows release package.
 - `ffmpeg/ensure-windows-ffmpeg.ps1`, `ffmpeg/ensure-macos-ffmpeg.sh`, `ffmpeg/ensure-linux-ffmpeg.sh`: provision the standalone export `ffmpeg`.
+- `ffmpeg/ensure-linux-ffmpeg-dev.sh`: builds the Linux FFmpeg 7.1.1 SDK for QtAVPlayer preview decode.
 - `ffmpeg/ensure-macos-ffmpeg-dev.sh`: builds the macOS FFmpeg 8.1.2 SDK for QtAVPlayer preview decode.
 - `ffmpeg/ensure-windows-ffmpeg-dev.ps1`: provisions the Windows QtAVPlayer preview-decode dev SDK.
 - `ffmpeg/trim/`: builds a trimmed Windows decode-only FFmpeg dev SDK.
