@@ -435,7 +435,7 @@ QImage PreviewQuickExportSession::renderFrame(QString* errorMessage)
         context_->doneCurrent();
         return QImage();
     }
-    if (!renderSceneIntoFramebuffer(errorMessage)) {
+    if (!renderAndBindForReadback(errorMessage)) {
         context_->doneCurrent();
         return QImage();
     }
@@ -717,7 +717,7 @@ bool PreviewQuickExportSession::renderFramePboStep(
         return true;
     }
 
-    if (!renderSceneIntoFramebuffer(errorMessage)) {
+    if (!renderAndBindForReadback(errorMessage)) {
         context_->doneCurrent();
         return false;
     }
@@ -817,6 +817,17 @@ bool PreviewQuickExportSession::ensureFramebuffer(QString* errorMessage)
     target.setDevicePixelRatio(1.0);
     quickWindow_->setRenderTarget(target);
     return true;
+}
+
+bool PreviewQuickExportSession::bindFramebuffer(QString* errorMessage)
+{
+    if (framebuffer_->bind()) {
+        return true;
+    }
+    if (errorMessage != nullptr) {
+        *errorMessage = QStringLiteral("failed to bind Quick export framebuffer");
+    }
+    return false;
 }
 
 bool PreviewQuickExportSession::ensureDirectReadbackBuffer(const QSize& imageSize, QString* errorMessage)
@@ -1261,7 +1272,7 @@ bool PreviewQuickExportSession::mapOffscreenReadbackPbo(
     return true;
 }
 
-bool PreviewQuickExportSession::renderSceneIntoFramebuffer(QString* errorMessage)
+bool PreviewQuickExportSession::renderAndBindForReadback(QString* errorMessage)
 {
     QElapsedTimer stageTimer;
     stageTimer.start();
@@ -1269,10 +1280,7 @@ bool PreviewQuickExportSession::renderSceneIntoFramebuffer(QString* errorMessage
     applyFrameState();
     lastRenderStats_.stateUpdateNs = stageTimer.nsecsElapsed();
 
-    if (!framebuffer_->bind()) {
-        if (errorMessage != nullptr) {
-            *errorMessage = QStringLiteral("failed to bind Quick export framebuffer");
-        }
+    if (!bindFramebuffer(errorMessage)) {
         return false;
     }
 
@@ -1303,12 +1311,11 @@ bool PreviewQuickExportSession::renderSceneIntoFramebuffer(QString* errorMessage
     renderControl_->render();
     renderControl_->endFrame();
     gl->glFlush();
-    // QQuickRenderControl leaves its own target binding state after endFrame;
-    // restore the explicit export FBO before glReadPixels on Qt 6.12.1+.
-    framebuffer_->bind();
     lastRenderStats_.renderSubmitNs = stageTimer.nsecsElapsed();
     lastRenderStats_.renderNs = renderTimer.nsecsElapsed();
-    return true;
+
+    // Qt Quick may change the framebuffer binding during rendering.
+    return bindFramebuffer(errorMessage);
 }
 
 bool PreviewQuickExportSession::ensureContextCurrent(QString* errorMessage)
